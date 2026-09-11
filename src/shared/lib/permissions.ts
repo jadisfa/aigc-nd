@@ -1,7 +1,10 @@
 export const CONSOLE_SOURCE_CODE = "ai_admin" as const;
 
 export type PermissionKey = `${string}:${string}`;
-export type PermissionRequirement = PermissionKey | readonly PermissionKey[] | undefined;
+export type PermissionRequirement =
+  | PermissionKey
+  | readonly PermissionKey[]
+  | undefined;
 export type AuthorizedRouteCandidate = Readonly<{
   to: string;
   permissionCode: PermissionRequirement;
@@ -22,7 +25,10 @@ export type PermissionSnapshotLike =
       permissionCode?: string | null;
     };
 
-export function toPermissionKey(sourceCode: string, code: string): PermissionKey {
+export function toPermissionKey(
+  sourceCode: string,
+  code: string,
+): PermissionKey {
   return `${sourceCode}:${code}`;
 }
 
@@ -59,7 +65,11 @@ function definePermissionNamespace<
     sourceCode: definition.sourceCode,
     routes: definition.routes,
     permissions,
-    defaultAuthorizedRouteCandidates: definition.createDefaultAuthorizedRouteCandidates(definition.routes, permissions),
+    defaultAuthorizedRouteCandidates:
+      definition.createDefaultAuthorizedRouteCandidates(
+        definition.routes,
+        permissions,
+      ),
   };
 }
 
@@ -72,8 +82,16 @@ function normalizePermissionSnapshot(
     return normalizedCode ? { sourceCode, code: normalizedCode } : null;
   }
 
-  const normalizedSourceCode = (permission.sourceCode ?? permission.source_code ?? sourceCode)?.trim();
-  const normalizedCode = (permission.code ?? permission.permissionCode ?? "")?.trim();
+  const normalizedSourceCode = (
+    permission.sourceCode ??
+    permission.source_code ??
+    sourceCode
+  )?.trim();
+  const normalizedCode = (
+    permission.code ??
+    permission.permissionCode ??
+    ""
+  )?.trim();
   if (!normalizedSourceCode || !normalizedCode) {
     return null;
   }
@@ -83,7 +101,10 @@ function normalizePermissionSnapshot(
   };
 }
 
-export function buildPermissionSet(sourceCode: string, permissions: Iterable<PermissionSnapshotLike>) {
+export function buildPermissionSet(
+  sourceCode: string,
+  permissions: Iterable<PermissionSnapshotLike>,
+) {
   const permissionSet = new Set<PermissionKey>();
   for (const permission of permissions) {
     const snapshot = normalizePermissionSnapshot(sourceCode, permission);
@@ -96,7 +117,10 @@ export function buildPermissionSet(sourceCode: string, permissions: Iterable<Per
 }
 
 export function buildPermissionSetForNamespace(
-  namespace: Pick<PermissionNamespace<Record<string, string>, Record<string, string>>, "sourceCode">,
+  namespace: Pick<
+    PermissionNamespace<Record<string, string>, Record<string, string>>,
+    "sourceCode"
+  >,
   permissions: Iterable<PermissionSnapshotLike>,
 ) {
   return buildPermissionSet(namespace.sourceCode, permissions);
@@ -107,6 +131,7 @@ export const CONSOLE_PERMISSION_NAMESPACE = definePermissionNamespace({
   routes: {
     login: "/login",
     forbidden: "/403",
+    customHome: "/custom/home",
     dashboard: "/app/dashboard",
     modelHubDashboard: "/model-hub/dashboard",
     modelHubChannels: "/model-hub/channels",
@@ -140,8 +165,15 @@ export const CONSOLE_PERMISSION_NAMESPACE = definePermissionNamespace({
     tickets: "/ops/tickets",
     auditLogs: "/ops/audit-log",
     apiDocs: "/docs/api",
+    publicService: "/public/service",
+    publicPrivacy: "/public/privacy",
+    creation: "/backendCenter/creation",
+    drawRecord: "/backendCenter/draw-record",
+    userCenter: "/backendCenter/use-center",
+    membershipService: "/backendCenter/membership-service"
   },
   permissionCodes: {
+    customHome: "custom.home",
     dashboard: "dashboard.overview.view",
     modelHubDashboardManage: "modelhub.dashboard.manage",
     modelHubChannelManage: "modelhub.channel.manage",
@@ -189,6 +221,7 @@ export const CONSOLE_PERMISSION_NAMESPACE = definePermissionNamespace({
     opsAccountManage: "ops.account.manage",
   },
   createDefaultAuthorizedRouteCandidates: (routes, permissions) => [
+    { to: routes.customHome, permissionCode: permissions.customHome },
     { to: routes.dashboard, permissionCode: permissions.dashboard },
     { to: routes.modelHubDashboard, permissionCode: permissions.modelHubDashboardManage },
     { to: routes.modelHubChannels, permissionCode: permissions.modelHubChannelManage },
@@ -202,8 +235,14 @@ export const CONSOLE_PERMISSION_NAMESPACE = definePermissionNamespace({
     { to: routes.modelHubAlerts, permissionCode: permissions.modelHubAlertManage },
     { to: routes.modelHubBizCapabilities, permissionCode: permissions.modelHubBizCapabilityManage },
     { to: routes.workflowList, permissionCode: permissions.workflowAppManage },
-    { to: routes.workflowCategories, permissionCode: permissions.workflowCategoryManage },
-    { to: routes.workflowVersions, permissionCode: permissions.workflowVersionManage },
+    {
+      to: routes.workflowCategories,
+      permissionCode: permissions.workflowCategoryManage,
+    },
+    {
+      to: routes.workflowVersions,
+      permissionCode: permissions.workflowVersionManage,
+    },
     { to: routes.workflowTags, permissionCode: permissions.workflowTagManage },
     { to: routes.materialsWorks, permissionCode: permissions.materialsWorkManage },
     { to: "/materials/images", permissionCode: permissions.materialsMediaManage },
@@ -216,12 +255,18 @@ export const CONSOLE_PERMISSION_NAMESPACE = definePermissionNamespace({
     { to: routes.userManagement, permissionCode: permissions.userAccountManage },
     { to: "/ums/merchants", permissionCode: permissions.merchantManage },
     { to: "/ums/stores", permissionCode: permissions.storeManage },
-    { to: routes.permissionManagement, permissionCode: permissions.iamRbacManage },
+    {
+      to: routes.permissionManagement,
+      permissionCode: permissions.iamRbacManage,
+    },
     { to: routes.roleManagement, permissionCode: permissions.iamRbacManage },
     { to: routes.systemStorage, permissionCode: permissions.sysStorageManage },
     { to: "/sys/payments", permissionCode: permissions.sysPaymentManage },
     { to: "/sys/wechat-official", permissionCode: permissions.sysWechatManage },
-    { to: "/sys/mini-program", permissionCode: permissions.sysMiniProgramManage },
+    {
+      to: "/sys/mini-program",
+      permissionCode: permissions.sysMiniProgramManage,
+    },
     { to: "/sys/login-config", permissionCode: permissions.sysLoginManage },
     { to: "/sys/privacy-policy", permissionCode: permissions.sysLegalManage },
     { to: "/sys/user-agreement", permissionCode: permissions.sysLegalManage },
@@ -238,12 +283,16 @@ export const CONSOLE_PERMISSION_NAMESPACE = definePermissionNamespace({
 export const CONSOLE_ROUTES = CONSOLE_PERMISSION_NAMESPACE.routes;
 export const CONSOLE_PERMISSIONS = CONSOLE_PERMISSION_NAMESPACE.permissions;
 
-export function hasPermission(permissionSet: Iterable<PermissionKey>, requirement?: PermissionRequirement) {
+export function hasPermission(
+  permissionSet: Iterable<PermissionKey>,
+  requirement?: PermissionRequirement,
+) {
   if (!requirement) {
     return true;
   }
 
-  const current = permissionSet instanceof Set ? permissionSet : new Set(permissionSet);
+  const current =
+    permissionSet instanceof Set ? permissionSet : new Set(permissionSet);
   const candidates = Array.isArray(requirement) ? requirement : [requirement];
   return candidates.some((code) => current.has(code));
 }
@@ -253,7 +302,11 @@ export function getAuthorizedRoute(
   candidates: ReadonlyArray<AuthorizedRouteCandidate>,
   fallbackRoute: string,
 ) {
-  return candidates.find((candidate) => hasPermission(permissionSet, candidate.permissionCode))?.to ?? fallbackRoute;
+  return (
+    candidates.find((candidate) =>
+      hasPermission(permissionSet, candidate.permissionCode),
+    )?.to ?? fallbackRoute
+  );
 }
 
 export function getDefaultAuthorizedRoute(permissionSet: Iterable<string>) {

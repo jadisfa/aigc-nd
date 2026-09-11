@@ -3,7 +3,12 @@ import { getAccessToken } from "@/shared/api/auth/auth";
 import { buildPageSearchParams } from "@/shared/api/sys/paging";
 import { toWebSocketBaseUrl } from "@/shared/api/sys/api-base";
 
-export type TaskStatus = "queued" | "running" | "succeeded" | "failed" | "canceled";
+export type TaskStatus =
+  | "queued"
+  | "running"
+  | "succeeded"
+  | "failed"
+  | "canceled";
 
 export type TaskEventType =
   | "queued"
@@ -47,7 +52,11 @@ export function formatTaskEventType(value?: string | null): string {
  *
  * 说明：终态表示任务不再发生业务状态变更（不再排队/执行），前端可据此停止轮询或禁用操作按钮。
  */
-export const TERMINAL_STATUSES: Set<TaskStatus> = new Set(["succeeded", "failed", "canceled"]);
+export const TERMINAL_STATUSES: Set<TaskStatus> = new Set([
+  "succeeded",
+  "failed",
+  "canceled",
+]);
 
 /**
  * 判断任务状态是否为终态。
@@ -62,7 +71,13 @@ export type PageResult = {
   total: number;
 };
 
-export type Review = "pending" | "passed" | "blocked" | "rejected" | string | null;
+export type Review =
+  | "pending"
+  | "passed"
+  | "blocked"
+  | "rejected"
+  | string
+  | null;
 
 export type Server = {
   serverId: string;
@@ -154,11 +169,14 @@ export type StandardTaskEventDetailJson = {
  * @param detailJson 后端事件明细 JSON 字符串
  * @returns 解析成功返回对象；无法解析返回 null
  */
-export function parseTaskEventDetailJson(detailJson: string | null): StandardTaskEventDetailJson | null {
+export function parseTaskEventDetailJson(
+  detailJson: string | null,
+): StandardTaskEventDetailJson | null {
   if (!detailJson || !detailJson.trim()) return null;
   try {
     const parsed: unknown = JSON.parse(detailJson);
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
+      return null;
     return parsed as StandardTaskEventDetailJson;
   } catch {
     return null;
@@ -172,7 +190,10 @@ export function parseTaskEventDetailJson(detailJson: string | null): StandardTas
  * - WebSocket 推送/轮询可能多次返回相同 assetId 的更新；
  * - 前端希望“同 assetId 覆盖内容，同时保持 UI 顺序稳定”，避免列表抖动。
  */
-export function mergeAssetsStable(prev: Asset[] | null | undefined, incoming: Asset[] | null | undefined): Asset[] {
+export function mergeAssetsStable(
+  prev: Asset[] | null | undefined,
+  incoming: Asset[] | null | undefined,
+): Asset[] {
   const prevList = Array.isArray(prev) ? prev : [];
   const incomingList = Array.isArray(incoming) ? incoming : [];
   if (incomingList.length === 0) return prevList;
@@ -217,6 +238,7 @@ export type DispatchRequest = {
   prompt?: string | null;
   amount?: number | null;
   expectedImageCount?: number | null;
+  [key: string]: any;
 };
 
 export type DispatchAccepted = {
@@ -370,16 +392,37 @@ export async function reassignTask(taskId: string, serverId: string): Promise<bo
   });
 }
 
-export async function dispatch(request: DispatchRequest): Promise<DispatchAccepted> {
-  return apiFetch<DispatchAccepted>("/api/scheduler/dispatch", { method: "POST", body: JSON.stringify(request) });
+export async function createTask(
+  request: CreateTaskRequest,
+): Promise<TaskAccepted> {
+  return apiFetch<TaskAccepted>("/api/scheduler/tasks", {
+    method: "POST",
+    body: JSON.stringify(request),
+  });
+}
+
+
+export async function dispatch(
+  request: DispatchRequest,
+): Promise<DispatchAccepted> {
+  return apiFetch<DispatchAccepted>("/api/scheduler/dispatch", {
+    method: "POST",
+    body: JSON.stringify(request),
+  });
 }
 
 export async function getDispatch(taskId: string): Promise<Dispatch> {
-  return apiFetch<Dispatch>(`/api/scheduler/dispatch/${encodeURIComponent(taskId)}`, { method: "GET" });
+  return apiFetch<Dispatch>(
+    `/api/scheduler/dispatch/${encodeURIComponent(taskId)}`,
+    { method: "GET" },
+  );
 }
 
 export async function listDispatchEvents(taskId: string): Promise<TaskEvent[]> {
-  return apiFetch<TaskEvent[]>(`/api/scheduler/dispatch/${encodeURIComponent(taskId)}/events`, { method: "GET" });
+  return apiFetch<TaskEvent[]>(
+    `/api/scheduler/dispatch/${encodeURIComponent(taskId)}/events`,
+    { method: "GET" },
+  );
 }
 
 export async function listDispatchTimeline(params: {
@@ -391,7 +434,7 @@ export async function listDispatchTimeline(params: {
   const qs = buildPageSearchParams(params);
   return apiFetch<DispatchTimelinePage>(
     `/api/scheduler/dispatch/sessions/${encodeURIComponent(params.sessionId)}/tasks?${qs.toString()}`,
-    { method: "GET" }
+    { method: "GET" },
   );
 }
 
@@ -405,7 +448,7 @@ export async function deleteDispatchSessionTask(params: {
   });
   return apiFetch<boolean>(
     `/api/scheduler/dispatch/sessions/${encodeURIComponent(params.sessionId)}/tasks/${encodeURIComponent(params.taskId)}?${qs.toString()}`,
-    { method: "DELETE" }
+    { method: "DELETE" },
   );
 }
 
@@ -433,23 +476,37 @@ export async function listAllDispatchSessionTasks(sessionId: string): Promise<Di
 
 export async function listSessions(params: { pageNo: number; pageSize: number; total?: number }): Promise<SessionListPage> {
   const qs = buildPageSearchParams(params);
-  return apiFetch<SessionListPage>(`/api/scheduler/sessions?${qs.toString()}`, { method: "GET" });
+  return apiFetch<SessionListPage>(`/api/scheduler/sessions?${qs.toString()}`, {
+    method: "GET",
+  });
 }
 
 export async function getSession(sessionId: string): Promise<SessionDetail> {
-  return apiFetch<SessionDetail>(`/api/scheduler/sessions/${encodeURIComponent(sessionId)}`, { method: "GET" });
+  return apiFetch<SessionDetail>(
+    `/api/scheduler/sessions/${encodeURIComponent(sessionId)}`,
+    { method: "GET" },
+  );
 }
 
-export async function renameSession(sessionId: string, sessionName: string): Promise<boolean> {
-  const res = await apiFetch<boolean>(`/api/scheduler/sessions/${encodeURIComponent(sessionId)}`, {
-    method: "PUT",
-    body: JSON.stringify({ sessionName }),
-  });
+export async function renameSession(
+  sessionId: string,
+  sessionName: string,
+): Promise<boolean> {
+  const res = await apiFetch<boolean>(
+    `/api/scheduler/sessions/${encodeURIComponent(sessionId)}`,
+    {
+      method: "PUT",
+      body: JSON.stringify({ sessionName }),
+    },
+  );
   return !!res;
 }
 
 export async function deleteSession(sessionId: string): Promise<boolean> {
-  const res = await apiFetch<boolean>(`/api/scheduler/sessions/${encodeURIComponent(sessionId)}`, { method: "DELETE" });
+  const res = await apiFetch<boolean>(
+    `/api/scheduler/sessions/${encodeURIComponent(sessionId)}`,
+    { method: "DELETE" },
+  );
   return !!res;
 }
 

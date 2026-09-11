@@ -7,6 +7,13 @@ bin-release/
 # Other files and folders
 .settings/
 
+# Node dependencies
+node_modules
+
+# dist 打包信息不提交
+dist
+
+
 # Executables
 *.swf
 *.air

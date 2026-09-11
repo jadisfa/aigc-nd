@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Search, User, PencilLine, ChevronRight, Copy, Coins, Loader2, BookOpen } from "lucide-react";
+import { Search, User, PencilLine, ChevronRight, Copy, Coins, Loader2, BookOpen, UserRoundCog } from "lucide-react";
 import NotificationPopover from "@/app/layout/NotificationPopover";
-import logo from '@/assets/logo.png'
+import logo from "@/assets/logo.png";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -21,6 +21,7 @@ import {
   resolveFundUserOwnerId,
 } from "@/shared/api/fund/admin-fund";
 import { getUser, listRoles } from "@/shared/api/ums/iam";
+import { handleLogout } from "@/utils/common";
 import {
   buildPermissionSetForNamespace,
   CONSOLE_PERMISSION_NAMESPACE,
@@ -37,11 +38,21 @@ const TopBar = () => {
   const location = useLocation();
   const { data: meInfo, refetch: refetchMePermissions } = useMePermissions({ sourceCode: CONSOLE_PERMISSION_NAMESPACE.sourceCode });
   const permissionSet = useMemo(
-    () => buildPermissionSetForNamespace(CONSOLE_PERMISSION_NAMESPACE, meInfo?.permissions ?? []),
+    () =>
+      buildPermissionSetForNamespace(
+        CONSOLE_PERMISSION_NAMESPACE,
+        meInfo?.permissions ?? [],
+      ),
     [meInfo?.permissions],
   );
-  const canManageRoles = hasPermission(permissionSet, CONSOLE_PERMISSIONS.iamRbacManage);
-  const canManageAccountBalance = hasPermission(permissionSet, CONSOLE_PERMISSIONS.opsAccountManage);
+  const canManageRoles = hasPermission(
+    permissionSet,
+    CONSOLE_PERMISSIONS.iamRbacManage,
+  );
+  const canManageAccountBalance = hasPermission(
+    permissionSet,
+    CONSOLE_PERMISSIONS.opsAccountManage,
+  );
   const meProfileQuery = useQuery({
     queryKey: ["topbar-me-profile", meInfo?.userId],
     enabled: Boolean(meInfo?.userId),
@@ -54,6 +65,21 @@ const TopBar = () => {
     enabled: canManageRoles,
     staleTime: 30 * 60 * 1000,
   });
+
+  const roleNames = useMemo(() => {
+    const currentRoles = meInfo?.roles ?? [];
+    const roleCatalog = roleCatalogQuery.data ?? [];
+    if (!currentRoles.length) {
+      return [];
+    }
+    return currentRoles.map((roleCode) => {
+      const matchedRole = roleCatalog.find(
+        (item) => item.code === roleCode || item.name === roleCode,
+      );
+      // console.log("matchedRole", matchedRole, roleCode, 100);
+      return matchedRole?.name || roleCode;
+    });
+  }, [meInfo?.roles, roleCatalogQuery.data]);
   const balanceOwnerType = "user";
   const balanceOwnerId = resolveFundUserOwnerId(meInfo?.principalId);
   const balanceQuery = useQuery({
@@ -63,7 +89,11 @@ const TopBar = () => {
     staleTime: 60 * 1000,
   });
   const meProfile = meProfileQuery.data;
-  const avatarSrc = resolveUserAvatarUrl(meInfo?.avatarUrl, meInfo?.principalId || "user", 64);
+  const avatarSrc = resolveUserAvatarUrl(
+    meInfo?.avatarUrl,
+    meInfo?.principalId || "user",
+    64,
+  );
   const canEditCurrentUser = Boolean(meInfo?.userId);
   const principalId = meInfo?.principalId ?? "";
   const principalIdShort = principalId ? principalId.substring(0, 12) : "未知";
@@ -92,9 +122,9 @@ const TopBar = () => {
     setKeyword(workflowSearchKeyword);
   }, [workflowSearchKeyword]);
 
-  const handleLogout = () => {
-    clearAuthSession();
-    navigate("/login", { replace: true });
+  const handleLogoutFun = () => {
+    handleLogout();
+    navigate("/", { replace: true });
   };
 
   const handleEditCurrentUser = () => {
@@ -141,20 +171,28 @@ const TopBar = () => {
     }
     navigate({
       pathname: "/app/workflows",
-      search: nextSearchParams.toString() ? `?${nextSearchParams.toString()}` : "",
+      search: nextSearchParams.toString()
+        ? `?${nextSearchParams.toString()}`
+        : "",
     });
+  };
+
+  const handleGoHome = () => {
+    navigate("/custom/home");
   };
 
   return (
     <header className="h-14 border-b border-border flex items-center justify-between px-4 lg:px-5 bg-background sticky top-0 z-30">
       {/* Logo */}
-      <div className="flex items-center gap-2 min-w-[180px]">
+      <div className="flex items-center gap-2 min-w-[180px] cursor-pointer" onClick={() => handleGoHome()}>
         <img
           src={logo}
           alt="Logo"
-          className="w-[4.75rem] h-auto object-contain"
+          className="w-[4.75rem] h-auto object-contain cursor-pointer"
         />
-        <span className="font-semibold text-foreground text-[18px]">AIGC应用平台</span>
+        <span className="font-semibold text-foreground text-[18px]">
+          AIGC应用平台
+        </span>
       </div>
 
       {/* Search */}
@@ -215,7 +253,11 @@ const TopBar = () => {
             <div className="px-0.5 py-0.5">
               <div className="flex items-start gap-2.5 px-1 py-1">
                 <Avatar className="h-10 w-10 border border-violet-200/60 shadow-sm">
-                  <AvatarImage src={avatarSrc} alt="" className="object-cover" />
+                  <AvatarImage
+                    src={avatarSrc}
+                    alt=""
+                    className="object-cover"
+                  />
                   <AvatarFallback className="bg-muted text-muted-foreground">
                     <User className="h-4 w-4" />
                   </AvatarFallback>
@@ -243,7 +285,6 @@ const TopBar = () => {
                     角色：{primaryRoleName}
                   </p> */}
                 </div>
-                
               </div>
 
               {/* <DropdownMenuSeparator className="mx-0 my-2 bg-violet-100" /> */}
@@ -256,7 +297,11 @@ const TopBar = () => {
                   <span className="leading-none">资金余额</span>
                 </span>
                 <span className="min-w-[72px] text-right text-[12px] font-semibold leading-none tabular-nums text-violet-800">
-                  {balanceQuery.isFetching ? <Loader2 className="ml-auto h-3.5 w-3.5 animate-spin text-violet-500" /> : accountBalance}
+                  {balanceQuery.isFetching ? (
+                    <Loader2 className="ml-auto h-3.5 w-3.5 animate-spin text-violet-500" />
+                  ) : (
+                    accountBalance
+                  )}
                 </span>
               </div>
             </div>
@@ -279,11 +324,29 @@ const TopBar = () => {
                 </DropdownMenuItem>
               ) : null}
             </div>
+            {roleNames.length > 0 &&
+              roleNames.find(
+                (roleItem) =>
+                  roleItem == "platform_admin" || roleItem?.includes("管理员"),
+              ) && (
+                <DropdownMenuItem
+                  className="cursor-pointer rounded-lg px-2.5 py-2.5 text-[12px] font-medium text-foreground focus:bg-violet-50 focus:text-violet-800"
+                  onClick={() => navigate("/app/dashboard")}
+                >
+                  <div className="flex min-w-0 flex-1 items-center gap-2.5 leading-none">
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center text-violet-600">
+                      <PencilLine className="h-3.5 w-3.5" />
+                    </span>
+                    <span className="leading-none">管理后台</span>
+                  </div>
+                  <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                </DropdownMenuItem>
+              )}
             <DropdownMenuSeparator className="mx-0 my-1.5 bg-violet-100" />
             <button
               type="button"
               className="flex h-9 w-full items-center justify-center rounded-lg text-[12px] font-medium text-foreground transition-colors hover:bg-violet-50 hover:text-violet-800"
-              onClick={handleLogout}
+              onClick={handleLogoutFun}
             >
               退出登录
             </button>

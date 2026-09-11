@@ -281,6 +281,7 @@ const Login = () => {
   }, [location, navigate, visibleTabs]);
 
   const refreshWechatMpQr = async () => {
+    console.log(352, refreshWechatMpQr)
     setWechatOauthLoading(true);
     setWechatScanHint("正在生成…");
     try {
@@ -301,6 +302,7 @@ const Login = () => {
   };
 
   const refreshWechatOpenQr = async (appId: string, redirectUri: string) => {
+    console.log(refreshWechatOpenQr, 374)
     setWechatOauthLoading(true);
     setWechatScanHint("正在生成…");
     setWechatTicket("");
@@ -323,6 +325,7 @@ const Login = () => {
     setWechatScanHint("正在生成…");
     try {
       const mode = await fetchWechatScanMode();
+      console.log(mode, 398)
       if (mode.mode === "open" && mode.appId && mode.redirectUri) {
         await refreshWechatOpenQr(mode.appId, mode.redirectUri);
         return;
@@ -355,6 +358,7 @@ const Login = () => {
 
   useEffect(() => {
     if (loginTab !== "wechat" || wechatScanMode !== "open" || !openQrMount || bindRequired) return;
+    console.log(433, '微信')
     const timer = window.setTimeout(() => {
       mountWechatOpenQr({
         containerId: "wechat-open-qr",
@@ -372,6 +376,7 @@ const Login = () => {
     let stopped = false;
     const timer = window.setInterval(async () => {
       try {
+        console.log(wechatScanMode, 451)
         const status = await fetchWechatMpScanStatus(wechatTicket);
         if (stopped) return;
         await handleWechatScanStatus(status);

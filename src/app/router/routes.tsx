@@ -93,6 +93,16 @@ const ModelHubModelsPage = lazy(() => import("@/modules/modelhub/pages/ModelHubM
 const ModelHubPoolsPage = lazy(() => import("@/modules/modelhub/pages/ModelHubPoolsPage"));
 const ModelHubRoutingPage = lazy(() => import("@/modules/modelhub/pages/ModelHubRoutingPage"));
 
+import HomePage from "@/modules/custom/home";
+import BackendCenterLayout from "@/app/layout/BackendCenterLayout";
+import Creation from "@/modules/backendCenter/creation";
+import DrawRecord from "@/modules/backendCenter/draw-record";
+import UserCenter from "@/modules/backendCenter/use-center";
+import MembershipService from "@/modules/backendCenter/membership-service";
+import PublicService from "@/modules/custom/service";
+import PublicPrivacy from "@/modules/custom/privacy";
+import CustomWechatOpenCallback from "@/component/custom-wechat-open-callback";
+
 function RouteFallback() {
   return (
     <div className="flex min-h-[40vh] items-center justify-center text-[13px] text-muted-foreground">
@@ -103,10 +113,14 @@ function RouteFallback() {
 
 function DefaultAuthorizedRedirect() {
   const token = getAccessToken();
-  const permissionsQuery = useMePermissions({ sourceCode: CONSOLE_PERMISSION_NAMESPACE.sourceCode });
+  const permissionsQuery = useMePermissions({
+    sourceCode: CONSOLE_PERMISSION_NAMESPACE.sourceCode,
+  });
 
+  // console.log(token, permissionsQuery, 83, "route");
   if (!token) {
-    return <Navigate to={CONSOLE_ROUTES.login} replace />;
+    return <Navigate to={CONSOLE_ROUTES.customHome} replace />;
+    // return <Navigate to={CONSOLE_ROUTES.login} replace />;
   }
 
   if (permissionsQuery.isLoading) {
@@ -126,7 +140,10 @@ function DefaultAuthorizedRedirect() {
     CONSOLE_PERMISSION_NAMESPACE,
     permissionsQuery.data?.permissions ?? [],
   );
-  return <Navigate to={getDefaultAuthorizedRoute(permissionSet)} replace />;
+  // console.log(getDefaultAuthorizedRoute(permissionSet), 101);
+  // debugger;
+  return <Navigate to={CONSOLE_ROUTES.customHome} replace />;
+  // return <Navigate to={getDefaultAuthorizedRoute(permissionSet)} replace />;
 }
 
 export default function AppRoutes() {
@@ -134,6 +151,7 @@ export default function AppRoutes() {
     <Suspense fallback={<RouteFallback />}>
     <Routes>
       <Route path="/" element={<DefaultAuthorizedRedirect />} />
+      {/* <Route path="/admin/panel" element={<DashboardPage />} /> */}
       <Route path={CONSOLE_ROUTES.login} element={<LoginPage />} />
       <Route path="/register" element={<Navigate to="/login" replace />} />
       <Route path="/auth/callback" element={<OidcCallbackPage />} />
@@ -152,6 +170,7 @@ export default function AppRoutes() {
         }
       />
 
+      <Route path="/custom/home" element={<HomePage />} />
       <Route
         path="/app/preview/:id"
         element={
@@ -171,7 +190,9 @@ export default function AppRoutes() {
       <Route
         path="/app/workflows/:id/preview"
         element={
-          <RequirePermission permissionCode={CONSOLE_PERMISSIONS.workflowAppManage}>
+          <RequirePermission
+            permissionCode={CONSOLE_PERMISSIONS.workflowAppManage}
+          >
             <WorkflowAppPreviewPage />
           </RequirePermission>
         }
@@ -179,7 +200,9 @@ export default function AppRoutes() {
       <Route
         path="/workflow/apps/:id/preview"
         element={
-          <RequirePermission permissionCode={CONSOLE_PERMISSIONS.workflowAppManage}>
+          <RequirePermission
+            permissionCode={CONSOLE_PERMISSIONS.workflowAppManage}
+          >
             <WorkflowAppPreviewPage />
           </RequirePermission>
         }
@@ -297,7 +320,9 @@ export default function AppRoutes() {
         <Route
           path="/app/workflows"
           element={
-            <RequirePermission permissionCode={CONSOLE_PERMISSIONS.workflowAppManage}>
+            <RequirePermission
+              permissionCode={CONSOLE_PERMISSIONS.workflowAppManage}
+            >
               <WorkflowAppsPage />
             </RequirePermission>
           }
@@ -305,7 +330,9 @@ export default function AppRoutes() {
         <Route
           path="/app/workflows/new"
           element={
-            <RequirePermission permissionCode={CONSOLE_PERMISSIONS.workflowAppManage}>
+            <RequirePermission
+              permissionCode={CONSOLE_PERMISSIONS.workflowAppManage}
+            >
               <WorkflowAppEditorPage />
             </RequirePermission>
           }
@@ -313,7 +340,9 @@ export default function AppRoutes() {
         <Route
           path="/app/workflows/:id/edit"
           element={
-            <RequirePermission permissionCode={CONSOLE_PERMISSIONS.workflowAppManage}>
+            <RequirePermission
+              permissionCode={CONSOLE_PERMISSIONS.workflowAppManage}
+            >
               <WorkflowAppEditorPage />
             </RequirePermission>
           }
@@ -321,7 +350,9 @@ export default function AppRoutes() {
         <Route
           path="/app/versions"
           element={
-            <RequirePermission permissionCode={CONSOLE_PERMISSIONS.workflowVersionManage}>
+            <RequirePermission
+              permissionCode={CONSOLE_PERMISSIONS.workflowVersionManage}
+            >
               <WorkflowVersionsPage />
             </RequirePermission>
           }
@@ -329,7 +360,9 @@ export default function AppRoutes() {
         <Route
           path="/app/categories"
           element={
-            <RequirePermission permissionCode={CONSOLE_PERMISSIONS.workflowCategoryManage}>
+            <RequirePermission
+              permissionCode={CONSOLE_PERMISSIONS.workflowCategoryManage}
+            >
               <WorkflowCategoriesPage />
             </RequirePermission>
           }
@@ -337,7 +370,9 @@ export default function AppRoutes() {
         <Route
           path="/app/tags"
           element={
-            <RequirePermission permissionCode={CONSOLE_PERMISSIONS.workflowTagManage}>
+            <RequirePermission
+              permissionCode={CONSOLE_PERMISSIONS.workflowTagManage}
+            >
               <TagManagementPage />
             </RequirePermission>
           }
@@ -380,7 +415,9 @@ export default function AppRoutes() {
         <Route
           path="/integration/cloud-services"
           element={
-            <RequirePermission permissionCode={CONSOLE_PERMISSIONS.integrationCloudServiceManage}>
+            <RequirePermission
+              permissionCode={CONSOLE_PERMISSIONS.integrationCloudServiceManage}
+            >
               <CloudServiceManagementPage />
             </RequirePermission>
           }
@@ -388,7 +425,11 @@ export default function AppRoutes() {
         <Route
           path="/integration/message-templates"
           element={
-            <RequirePermission permissionCode={CONSOLE_PERMISSIONS.integrationMessageTemplateManage}>
+            <RequirePermission
+              permissionCode={
+                CONSOLE_PERMISSIONS.integrationMessageTemplateManage
+              }
+            >
               <MessageTemplateManagementPage />
             </RequirePermission>
           }
@@ -396,7 +437,9 @@ export default function AppRoutes() {
         <Route
           path="/integration/comfyui-servers"
           element={
-            <RequirePermission permissionCode={CONSOLE_PERMISSIONS.integrationServerManage}>
+            <RequirePermission
+              permissionCode={CONSOLE_PERMISSIONS.integrationServerManage}
+            >
               <ComfyUIServerManagementPage />
             </RequirePermission>
           }
@@ -424,7 +467,9 @@ export default function AppRoutes() {
         <Route
           path="/integration/knowledge-base-servers"
           element={
-            <RequirePermission permissionCode={CONSOLE_PERMISSIONS.integrationServerManage}>
+            <RequirePermission
+              permissionCode={CONSOLE_PERMISSIONS.integrationServerManage}
+            >
               <ComingSoonPage title="知识库服务器" />
             </RequirePermission>
           }
@@ -439,7 +484,9 @@ export default function AppRoutes() {
         <Route
           path="/materials/works"
           element={
-            <RequirePermission permissionCode={CONSOLE_PERMISSIONS.materialsWorkManage}>
+            <RequirePermission
+              permissionCode={CONSOLE_PERMISSIONS.materialsWorkManage}
+            >
               <WorkMaterialsManagementPage />
             </RequirePermission>
           }
@@ -448,7 +495,9 @@ export default function AppRoutes() {
           <Route
           path="/materials/images"
           element={
-            <RequirePermission permissionCode={CONSOLE_PERMISSIONS.materialsMediaManage}>
+            <RequirePermission
+              permissionCode={CONSOLE_PERMISSIONS.materialsMediaManage}
+            >
               <ImageMaterialsManagementPage />
             </RequirePermission>
           }
@@ -456,16 +505,23 @@ export default function AppRoutes() {
         <Route
           path="/materials/file-materials"
           element={
-            <RequirePermission permissionCode={CONSOLE_PERMISSIONS.materialsFileManage}>
+            <RequirePermission
+              permissionCode={CONSOLE_PERMISSIONS.materialsFileManage}
+            >
               <FileMaterialsManagementPage />
             </RequirePermission>
           }
         />
-        <Route path="/materials/files" element={<Navigate to="/materials/file-materials" replace />} />
+        <Route
+          path="/materials/files"
+          element={<Navigate to="/materials/file-materials" replace />}
+        />
         <Route
           path="/materials/videos"
           element={
-            <RequirePermission permissionCode={CONSOLE_PERMISSIONS.materialsMediaManage}>
+            <RequirePermission
+              permissionCode={CONSOLE_PERMISSIONS.materialsMediaManage}
+            >
               <VideoMaterialsManagementPage />
             </RequirePermission>
           }
@@ -473,34 +529,52 @@ export default function AppRoutes() {
         <Route
           path="/materials/models"
           element={
-            <RequirePermission permissionCode={CONSOLE_PERMISSIONS.materialsModelManage}>
+            <RequirePermission
+              permissionCode={CONSOLE_PERMISSIONS.materialsModelManage}
+            >
               <ModelMaterialsManagementPage />
             </RequirePermission>
           }
         />
 
-        <Route path="/aigc/works" element={<Navigate to="/materials/works" replace />} />
-        <Route path="/aigc/materials/images" element={<Navigate to="/materials/images" replace />} />
-        <Route path="/aigc/materials/files" element={<Navigate to="/materials/file-materials" replace />} />
-        <Route path="/aigc/materials/videos" element={<Navigate to="/materials/videos" replace />} />
-        <Route path="/assets/works" element={<Navigate to="/materials/works" replace />} />
+        <Route
+          path="/aigc/works"
+          element={<Navigate to="/materials/works" replace />}
+        />
+        <Route
+          path="/aigc/materials/images"
+          element={<Navigate to="/materials/images" replace />}
+        />
+        <Route
+          path="/aigc/materials/files"
+          element={<Navigate to="/materials/file-materials" replace />}
+        />
+        <Route
+          path="/aigc/materials/videos"
+          element={<Navigate to="/materials/videos" replace />}
+        />
+        <Route
+          path="/assets/works"
+          element={<Navigate to="/materials/works" replace />}
+        />
 
         <Route
           path="/ums/users"
           element={
-            <RequirePermission permissionCode={CONSOLE_PERMISSIONS.userAccountManage}>
+            <RequirePermission
+              permissionCode={CONSOLE_PERMISSIONS.userAccountManage}
+            >
               <UserManagementPage />
             </RequirePermission>
           }
         />
-        <Route
-          path="/ums/users/:id/edit"
-          element={<UserEditRoutePage />}
-        />
+        <Route path="/ums/users/:id/edit" element={<UserEditRoutePage />} />
         <Route
           path="/ums/merchants"
           element={
-            <RequirePermission permissionCode={CONSOLE_PERMISSIONS.merchantManage}>
+            <RequirePermission
+              permissionCode={CONSOLE_PERMISSIONS.merchantManage}
+            >
               <MerchantManagementPage />
             </RequirePermission>
           }
@@ -515,15 +589,29 @@ export default function AppRoutes() {
         />
         <Route path="/ums/account/close" element={<AccountClosePage />} />
 
-        <Route path="/iam/users" element={<Navigate to="/ums/users" replace />} />
-        <Route path="/iam/account/close" element={<Navigate to="/ums/account/close" replace />} />
-        <Route path="/ops/merchants" element={<Navigate to="/ums/merchants" replace />} />
-        <Route path="/ops/stores" element={<Navigate to="/ums/stores" replace />} />
+        <Route
+          path="/iam/users"
+          element={<Navigate to="/ums/users" replace />}
+        />
+        <Route
+          path="/iam/account/close"
+          element={<Navigate to="/ums/account/close" replace />}
+        />
+        <Route
+          path="/ops/merchants"
+          element={<Navigate to="/ums/merchants" replace />}
+        />
+        <Route
+          path="/ops/stores"
+          element={<Navigate to="/ums/stores" replace />}
+        />
 
         <Route
           path={CONSOLE_ROUTES.permissionManagement}
           element={
-            <RequirePermission permissionCode={CONSOLE_PERMISSIONS.iamRbacManage}>
+            <RequirePermission
+              permissionCode={CONSOLE_PERMISSIONS.iamRbacManage}
+            >
               <PermissionManagementPage />
             </RequirePermission>
           }
@@ -531,7 +619,9 @@ export default function AppRoutes() {
         <Route
           path={CONSOLE_ROUTES.roleManagement}
           element={
-            <RequirePermission permissionCode={CONSOLE_PERMISSIONS.iamRbacManage}>
+            <RequirePermission
+              permissionCode={CONSOLE_PERMISSIONS.iamRbacManage}
+            >
               <RoleManagementPage />
             </RequirePermission>
           }
@@ -539,7 +629,9 @@ export default function AppRoutes() {
         <Route
           path="/sys/storage"
           element={
-            <RequirePermission permissionCode={CONSOLE_PERMISSIONS.sysStorageManage}>
+            <RequirePermission
+              permissionCode={CONSOLE_PERMISSIONS.sysStorageManage}
+            >
               <StorageManagementPage />
             </RequirePermission>
           }
@@ -547,7 +639,9 @@ export default function AppRoutes() {
         <Route
           path="/sys/payments"
           element={
-            <RequirePermission permissionCode={CONSOLE_PERMISSIONS.sysPaymentManage}>
+            <RequirePermission
+              permissionCode={CONSOLE_PERMISSIONS.sysPaymentManage}
+            >
               <PaymentManagementPage />
             </RequirePermission>
           }
@@ -555,7 +649,9 @@ export default function AppRoutes() {
         <Route
           path="/sys/payments/:gatewayCode"
           element={
-            <RequirePermission permissionCode={CONSOLE_PERMISSIONS.sysPaymentManage}>
+            <RequirePermission
+              permissionCode={CONSOLE_PERMISSIONS.sysPaymentManage}
+            >
               <PaymentGatewayConfigEditPage />
             </RequirePermission>
           }
@@ -563,7 +659,9 @@ export default function AppRoutes() {
         <Route
           path="/sys/wechat-official"
           element={
-            <RequirePermission permissionCode={CONSOLE_PERMISSIONS.sysWechatManage}>
+            <RequirePermission
+              permissionCode={CONSOLE_PERMISSIONS.sysWechatManage}
+            >
               <WechatOfficialManagementPage />
             </RequirePermission>
           }
@@ -571,7 +669,9 @@ export default function AppRoutes() {
         <Route
           path="/sys/mini-program"
           element={
-            <RequirePermission permissionCode={CONSOLE_PERMISSIONS.sysMiniProgramManage}>
+            <RequirePermission
+              permissionCode={CONSOLE_PERMISSIONS.sysMiniProgramManage}
+            >
               <MiniProgramManagementPage />
             </RequirePermission>
           }
@@ -579,7 +679,9 @@ export default function AppRoutes() {
         <Route
           path="/sys/login-config"
           element={
-            <RequirePermission permissionCode={CONSOLE_PERMISSIONS.sysLoginManage}>
+            <RequirePermission
+              permissionCode={CONSOLE_PERMISSIONS.sysLoginManage}
+            >
               <LoginConfigManagementPage />
             </RequirePermission>
           }
@@ -587,7 +689,9 @@ export default function AppRoutes() {
         <Route
           path="/sys/privacy-policy"
           element={
-            <RequirePermission permissionCode={CONSOLE_PERMISSIONS.sysLegalManage}>
+            <RequirePermission
+              permissionCode={CONSOLE_PERMISSIONS.sysLegalManage}
+            >
               <PrivacyPolicyManagementPage />
             </RequirePermission>
           }
@@ -595,7 +699,9 @@ export default function AppRoutes() {
         <Route
           path="/sys/user-agreement"
           element={
-            <RequirePermission permissionCode={CONSOLE_PERMISSIONS.sysLegalManage}>
+            <RequirePermission
+              permissionCode={CONSOLE_PERMISSIONS.sysLegalManage}
+            >
               <UserAgreementManagementPage />
             </RequirePermission>
           }
@@ -603,7 +709,9 @@ export default function AppRoutes() {
         <Route
           path="/sys/watermark"
           element={
-            <RequirePermission permissionCode={CONSOLE_PERMISSIONS.sysWatermarkManage}>
+            <RequirePermission
+              permissionCode={CONSOLE_PERMISSIONS.sysWatermarkManage}
+            >
               <WatermarkManagementPage />
             </RequirePermission>
           }
@@ -623,18 +731,28 @@ export default function AppRoutes() {
         <Route
           path="/sys/seo-geo"
           element={
-            <RequirePermission permissionCode={CONSOLE_PERMISSIONS.sysLoginManage}>
+            <RequirePermission
+              permissionCode={CONSOLE_PERMISSIONS.sysLoginManage}
+            >
               <ComingSoonPage title="SEO/GEO" />
             </RequirePermission>
           }
         />
 
-        <Route path="/ops/storage" element={<Navigate to="/sys/storage" replace />} />
-        <Route path="/ops/payments" element={<Navigate to="/sys/payments" replace />} />
+        <Route
+          path="/ops/storage"
+          element={<Navigate to="/sys/storage" replace />}
+        />
+        <Route
+          path="/ops/payments"
+          element={<Navigate to="/sys/payments" replace />}
+        />
         <Route
           path="/ops/payments/:gatewayCode"
           element={
-            <RequirePermission permissionCode={CONSOLE_PERMISSIONS.sysPaymentManage}>
+            <RequirePermission
+              permissionCode={CONSOLE_PERMISSIONS.sysPaymentManage}
+            >
               <PaymentGatewayConfigEditPage />
             </RequirePermission>
           }
@@ -650,7 +768,9 @@ export default function AppRoutes() {
         <Route
           path="/ops/user-packages"
           element={
-            <RequirePermission permissionCode={CONSOLE_PERMISSIONS.opsPackageManage}>
+            <RequirePermission
+              permissionCode={CONSOLE_PERMISSIONS.opsPackageManage}
+            >
               <UserPackageManagementPage />
             </RequirePermission>
           }
@@ -658,7 +778,9 @@ export default function AppRoutes() {
         <Route
           path="/ops/user-packages/new"
           element={
-            <RequirePermission permissionCode={CONSOLE_PERMISSIONS.opsPackageManage}>
+            <RequirePermission
+              permissionCode={CONSOLE_PERMISSIONS.opsPackageManage}
+            >
               <UserPackageEditorPage />
             </RequirePermission>
           }
@@ -666,7 +788,9 @@ export default function AppRoutes() {
         <Route
           path="/ops/user-packages/:id/edit"
           element={
-            <RequirePermission permissionCode={CONSOLE_PERMISSIONS.opsPackageManage}>
+            <RequirePermission
+              permissionCode={CONSOLE_PERMISSIONS.opsPackageManage}
+            >
               <UserPackageEditorPage />
             </RequirePermission>
           }
@@ -698,7 +822,9 @@ export default function AppRoutes() {
         <Route
           path="/ops/notifications"
           element={
-            <RequirePermission permissionCode={CONSOLE_PERMISSIONS.opsNotificationManage}>
+            <RequirePermission
+              permissionCode={CONSOLE_PERMISSIONS.opsNotificationManage}
+            >
               <NotificationInboxPage />
             </RequirePermission>
           }
@@ -706,16 +832,23 @@ export default function AppRoutes() {
         <Route
           path="/ops/audit-log"
           element={
-            <RequirePermission permissionCode={CONSOLE_PERMISSIONS.opsAuditManage}>
+            <RequirePermission
+              permissionCode={CONSOLE_PERMISSIONS.opsAuditManage}
+            >
               <AuditLogPage />
             </RequirePermission>
           }
         />
-        <Route path="/ops/audits" element={<Navigate to="/ops/audit-log" replace />} />
+        <Route
+          path="/ops/audits"
+          element={<Navigate to="/ops/audit-log" replace />}
+        />
         <Route
           path="/app/scheduler/tasks"
           element={
-            <RequirePermission permissionCode={CONSOLE_PERMISSIONS.schedulerManage}>
+            <RequirePermission
+              permissionCode={CONSOLE_PERMISSIONS.schedulerManage}
+            >
               <SchedulerTaskManagementPage />
             </RequirePermission>
           }
@@ -723,7 +856,9 @@ export default function AppRoutes() {
         <Route
           path="/ops/invite-codes"
           element={
-            <RequirePermission permissionCode={CONSOLE_PERMISSIONS.opsPackageManage}>
+            <RequirePermission
+              permissionCode={CONSOLE_PERMISSIONS.opsPackageManage}
+            >
               <ComingSoonPage title="邀请码" />
             </RequirePermission>
           }
@@ -731,7 +866,9 @@ export default function AppRoutes() {
         <Route
           path="/ops/redeem-codes"
           element={
-            <RequirePermission permissionCode={CONSOLE_PERMISSIONS.opsBillingManage}>
+            <RequirePermission
+              permissionCode={CONSOLE_PERMISSIONS.opsBillingManage}
+            >
               <ComingSoonPage title="兑换码" />
             </RequirePermission>
           }
@@ -739,7 +876,9 @@ export default function AppRoutes() {
         <Route
           path="/ops/compute-usage"
           element={
-            <RequirePermission permissionCode={CONSOLE_PERMISSIONS.opsBillingManage}>
+            <RequirePermission
+              permissionCode={CONSOLE_PERMISSIONS.opsBillingManage}
+            >
               <ComingSoonPage title="算力消耗" />
             </RequirePermission>
           }
@@ -747,7 +886,9 @@ export default function AppRoutes() {
         <Route
           path="/ops/tickets"
           element={
-            <RequirePermission permissionCode={CONSOLE_PERMISSIONS.opsTicketManage}>
+            <RequirePermission
+              permissionCode={CONSOLE_PERMISSIONS.opsTicketManage}
+            >
               <TicketManagementPage />
             </RequirePermission>
           }
@@ -755,7 +896,9 @@ export default function AppRoutes() {
         <Route
           path="/ops/tickets/disposal-config"
           element={
-            <RequirePermission permissionCode={CONSOLE_PERMISSIONS.opsTicketManage}>
+            <RequirePermission
+              permissionCode={CONSOLE_PERMISSIONS.opsTicketManage}
+            >
               <TicketDisposalConfigPage />
             </RequirePermission>
           }
@@ -763,7 +906,9 @@ export default function AppRoutes() {
         <Route
           path="/ops/tickets/new"
           element={
-            <RequirePermission permissionCode={CONSOLE_PERMISSIONS.opsTicketManage}>
+            <RequirePermission
+              permissionCode={CONSOLE_PERMISSIONS.opsTicketManage}
+            >
               <TicketEditorPage />
             </RequirePermission>
           }
@@ -771,7 +916,9 @@ export default function AppRoutes() {
         <Route
           path="/ops/tickets/:ticketId/edit"
           element={
-            <RequirePermission permissionCode={CONSOLE_PERMISSIONS.opsTicketManage}>
+            <RequirePermission
+              permissionCode={CONSOLE_PERMISSIONS.opsTicketManage}
+            >
               <TicketEditorPage />
             </RequirePermission>
           }
@@ -779,7 +926,9 @@ export default function AppRoutes() {
         <Route
           path="/ops/tickets/:ticketId/replies"
           element={
-            <RequirePermission permissionCode={CONSOLE_PERMISSIONS.opsTicketManage}>
+            <RequirePermission
+              permissionCode={CONSOLE_PERMISSIONS.opsTicketManage}
+            >
               <TicketReplyPage />
             </RequirePermission>
           }
@@ -787,18 +936,50 @@ export default function AppRoutes() {
         <Route
           path="/ops/finance"
           element={
-            <RequirePermission permissionCode={CONSOLE_PERMISSIONS.opsBillingManage}>
+            <RequirePermission
+              permissionCode={CONSOLE_PERMISSIONS.opsBillingManage}
+            >
               <ComingSoonPage title="财务管理" />
             </RequirePermission>
           }
         />
 
-        <Route path="/billing/plans" element={<Navigate to="/ops/plans" replace />} />
-        <Route path="/billing/orders" element={<Navigate to="/ops/orders" replace />} />
-        <Route path="/logs/audits" element={<Navigate to="/ops/audit-log" replace />} />
-        <Route path="/scheduler/tasks" element={<Navigate to="/app/scheduler/tasks" replace />} />
+        <Route
+          path="/billing/plans"
+          element={<Navigate to="/ops/plans" replace />}
+        />
+        <Route
+          path="/billing/orders"
+          element={<Navigate to="/ops/orders" replace />}
+        />
+        <Route
+          path="/logs/audits"
+          element={<Navigate to="/ops/audit-log" replace />}
+        />
+        <Route
+          path="/scheduler/tasks"
+          element={<Navigate to="/app/scheduler/tasks" replace />}
+        />
+      </Route>
+      {/* 自定义layout，BackendCenterLayout  */}
+      <Route
+        element={
+          <RequireAuth>
+            <BackendCenterLayout />
+          </RequireAuth>
+        }
+      >
+        {/* 创作页 */}
+        <Route path={CONSOLE_ROUTES.creation} element={<Creation />} />
+        <Route path={CONSOLE_ROUTES.drawRecord} element={<DrawRecord />} />
+        <Route path={CONSOLE_ROUTES.userCenter} element={<UserCenter />} />
+        <Route path={CONSOLE_ROUTES.membershipService } element={<MembershipService />} />
       </Route>
 
+      {/* 用户协议、隐私政策 */}
+      <Route path="/public/service" element={<PublicService />} />
+      <Route path="/public/privacy" element={<PublicPrivacy />} />
+      <Route path="/custom/wechat/open/callback" element={<CustomWechatOpenCallback />} />
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
     </Suspense>

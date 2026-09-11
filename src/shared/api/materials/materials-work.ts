@@ -79,16 +79,20 @@ export async function listWorkMaterials(params: {
   if (params.keyword) qs.set("keyword", params.keyword);
   if (params.auditStatus) qs.set("auditStatus", params.auditStatus);
   if (params.publishStatus) qs.set("publishStatus", params.publishStatus);
-  if (params.ownerPrincipalId) qs.set("ownerPrincipalId", params.ownerPrincipalId);
+  if (params.ownerPrincipalId)
+    qs.set("ownerPrincipalId", params.ownerPrincipalId);
   if (params.merchantId) qs.set("merchantId", params.merchantId);
   if (params.storeId) qs.set("storeId", params.storeId);
   if (params.createdAtStart) qs.set("createdAtStart", params.createdAtStart);
   if (params.createdAtEnd) qs.set("createdAtEnd", params.createdAtEnd);
   if (params.includeTaskExecutionInfo) qs.set("includeTaskExecutionInfo", "true");
 
-  return apiFetch<{ page: PageResult; items: WorkMaterialSummary[] }>(`/api/admin/material/workMaterail?${qs.toString()}`, {
-    method: "GET",
-  });
+  return apiFetch<{ page: PageResult; items: WorkMaterialSummary[] }>(
+    `/api/admin/material/workMaterail?${qs.toString()}`,
+    {
+      method: "GET",
+    },
+  );
 }
 
 export type WorkMaterialUploadResult = {
@@ -104,7 +108,10 @@ export async function getWorkMaterialByHash(params: {
   const qs = new URLSearchParams({ fileHash: params.fileHash });
   if (params.merchantId) qs.set("merchantId", params.merchantId);
   if (params.storeId) qs.set("storeId", params.storeId);
-  return apiFetch<WorkMaterialSummary | null>(`/api/admin/material/workMaterail/by-hash?${qs.toString()}`, { method: "GET" });
+  return apiFetch<WorkMaterialSummary | null>(
+    `/api/admin/material/workMaterail/by-hash?${qs.toString()}`,
+    { method: "GET" },
+  );
 }
 
 export async function uploadWorkMaterialForm(payload: {
@@ -123,24 +130,53 @@ export async function uploadWorkMaterialForm(payload: {
   form.set("fileHash", payload.fileHash);
   if (payload.merchantId) form.set("merchantId", payload.merchantId);
   if (payload.storeId) form.set("storeId", payload.storeId);
-  if (payload.ownerPrincipalId) form.set("ownerPrincipalId", payload.ownerPrincipalId);
+  if (payload.ownerPrincipalId)
+    form.set("ownerPrincipalId", payload.ownerPrincipalId);
   if (payload.sourceType) form.set("sourceType", payload.sourceType);
   if (payload.clientType) form.set("clientType", payload.clientType);
-  return apiFetch<WorkMaterialUploadResult>("/api/admin/material/workMaterail/upload", { method: "POST", body: form });
+  return apiFetch<WorkMaterialUploadResult>(
+    "/api/admin/material/workMaterail/upload",
+    { method: "POST", body: form },
+  );
 }
 
-export async function auditWorkMaterial(id: string, payload: { status: "approved" | "rejected"; reason?: string }): Promise<boolean> {
-  return apiFetch<boolean>(`/api/admin/material/workMaterail/${encodeURIComponent(id)}/audit`, {
-    method: "POST",
-    body: JSON.stringify(payload),
-  });
+export async function auditWorkMaterial(
+  id: string,
+  payload: { status: "approved" | "rejected"; reason?: string },
+): Promise<boolean> {
+  return apiFetch<boolean>(
+    `/api/admin/material/workMaterail/${encodeURIComponent(id)}/audit`,
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    },
+  );
 }
 
-export async function publishWorkMaterial(id: string, status: "online" | "offline"): Promise<boolean> {
+export async function publishWorkMaterial(
+  id: string,
+  status: "online" | "offline",
+): Promise<boolean> {
   const qs = new URLSearchParams({ status });
-  return apiFetch<boolean>(`/api/admin/material/workMaterail/${encodeURIComponent(id)}/publish?${qs.toString()}`, { method: "POST" });
+  return apiFetch<boolean>(
+    `/api/admin/material/workMaterail/${encodeURIComponent(id)}/publish?${qs.toString()}`,
+    { method: "POST" },
+  );
 }
 
 export async function deleteWorkMaterial(id: string): Promise<boolean> {
-  return apiFetch<boolean>(`/api/admin/material/workMaterail/${encodeURIComponent(id)}`, { method: "DELETE" });
+  return apiFetch<boolean>(
+    `/api/admin/material/workMaterail/${encodeURIComponent(id)}`,
+    { method: "DELETE" },
+  );
+}
+//  分页查询绘画历史
+export async function queryWorkMaterials(params: any) {
+  const qs = new URLSearchParams({ ...params });
+  return apiFetch<{
+    page: PageResult;
+    items: any[];
+  }>(`/api/admin/material/workMaterail?${qs.toString()}`, {
+    method: "GET",
+  });
 }

@@ -34,10 +34,11 @@ function syncApiDocsPlugin(): Plugin {
 export default defineConfig(({ mode }) => ({
   server: {
     host: "::",
-    port: 8000,
+    port: 9000,
     hmr: {
       overlay: false,
     },
+    allowedHosts: ['11842ww9xe438.vicp.fun', 'ndmy.net', 'aimp.ndmy.net', 'test.ndmy.net'],
     fs: {
       allow: [path.resolve(__dirname, "..")],
     },

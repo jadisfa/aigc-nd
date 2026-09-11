@@ -17,6 +17,15 @@ import { formatDateTime } from "@/shared/lib/datetime";
 import { formatMoney } from "@/shared/lib/format";
 import { DatePicker } from "@/shared/components/DatePicker";
 import CommonPaginationBar from "@/shared/components/CommonPaginationBar";
+import { useMePermissions } from "@/shared/hooks/use-me-permissions";
+import {
+  buildPermissionSetForNamespace,
+  CONSOLE_PERMISSION_NAMESPACE,
+  CONSOLE_PERMISSIONS,
+  CONSOLE_ROUTES,
+  hasPermission,
+  type PermissionRequirement,
+} from "@/shared/lib/permissions";
 import {
   PageFilterBar,
   PageHeader,
@@ -177,7 +186,11 @@ const getLedgerDetailItems = (item: FundLedger) => {
 
 const ALL_FILTER_VALUE = "all";
 
-export default function FundLedgerPage() {
+interface FundLedgerpageProps {
+  custom?: boolean
+}
+
+export default function FundLedgerPage({ custom = false }: FundLedgerpageProps = {}) {
   const [pageNo, setPageNo] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
@@ -188,9 +201,16 @@ export default function FundLedgerPage() {
   const [startTime, setStartTime] = useState("");
   const [endTime, setEndTime] = useState("");
 
+  const { data: meInfo, refetch: refetchMePermissions } = useMePermissions({
+    sourceCode: CONSOLE_PERMISSION_NAMESPACE.sourceCode,
+  });
+
   const queryParams = useMemo<ListFundLedgersParams>(() => {
     const params: ListFundLedgersParams = { pageNo, pageSize };
     if (appliedKeyword.trim()) params.keyword = appliedKeyword.trim();
+    if (custom) {
+      params.keyword = meInfo?.principalId
+    }
     if (billDirection !== ALL_FILTER_VALUE) params.billDirection = billDirection;
     if (deductionSource !== ALL_FILTER_VALUE) params.deductionSource = deductionSource;
     if (startTime) params.startTime = `${startTime} 00:00:00`;
@@ -240,7 +260,8 @@ export default function FundLedgerPage() {
 
   return (
     <PageShell>
-      <PageHeader
+      {!custom && (
+        <PageHeader
         title="资金流水"
         actions={
           <>
@@ -254,8 +275,15 @@ export default function FundLedgerPage() {
           </>
         }
       />
+      )}
 
-      <PageFilterBar>
+      <PageFilterBar end={custom ? <><Button variant="pageOutline" onClick={handleReset} disabled={refreshing}>
+              重置
+            </Button>
+            <Button variant="pageOutline" onClick={() => void billsQuery.refetch()} disabled={refreshing}>
+              <RefreshCw className="w-4 h-4" />
+              刷新
+            </Button></> : null}>
         <Select
           value={billDirection}
           onValueChange={(value) => {
@@ -318,7 +346,8 @@ export default function FundLedgerPage() {
           />
         </div>
 
-        <SearchField
+        {!custom && (
+          <SearchField
           wrapClassName="!max-w-[300px]"
           placeholder="搜索主体ID/流水ID/请求ID，回车搜索"
           value={keyword}
@@ -330,6 +359,7 @@ export default function FundLedgerPage() {
             }
           }}
         />
+        )}
       </PageFilterBar>
 
       <TableSurface>

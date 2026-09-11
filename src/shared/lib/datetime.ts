@@ -34,9 +34,8 @@ function toDate(input: DateTimeInput): Date | null {
   return isValid(d) ? d : null;
 }
 
-export function formatDateTime(input: DateTimeInput): string {
+export function formatDateTime(input: DateTimeInput, type?: string): string {
   const d = toDate(input);
   if (!d) return EMPTY;
-  return format(d, OUTPUT_FORMAT);
+  return format(d, type || OUTPUT_FORMAT);
 }
-

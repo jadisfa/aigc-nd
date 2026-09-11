@@ -6,6 +6,7 @@ import "@/assets/fonts/noto-sans-sc/wght.css";
 import "@/assets/fonts/noto-serif-sc/wght.css";
 import App from "./App.tsx";
 import "./index.css";
+import "@/assets/css/scss/global.scss";
 
 consumeAuthTabHandoff();
 installSessionKeepAlive();

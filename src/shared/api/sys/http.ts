@@ -275,6 +275,8 @@ function forceLogoutToLogin(errorCode?: string) {
   } else {
     notify.error("登录已过期，请重新登录");
   }
+  console.log('登录过期')
+  debugger;
   if (typeof window !== "undefined" && window.location.pathname !== "/login") {
     window.location.replace("/login");
   }

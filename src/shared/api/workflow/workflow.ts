@@ -19,6 +19,7 @@ type WorkflowCardApiRow = {
   cateId: string | null;
   cateName: string | null;
   title: string | null;
+  name: string | null;
   coverUrl: string | null;
   iconUrl: string | null;
   description: string | null;
@@ -143,7 +144,9 @@ export type UpdateWorkflowCommand = {
   comfyuiRels?: ComfyuiRelCommand[] | null;
 };
 
-function normalizeWorkflowStatus(status: string | null | undefined): WorkflowLifecycleStatus {
+function normalizeWorkflowStatus(
+  status: string | null | undefined,
+): WorkflowLifecycleStatus {
   const normalized = (status || "").trim().toLowerCase();
   if (normalized === "online" || normalized === "offline") {
     return normalized;
@@ -173,8 +176,12 @@ function normalizeScopeBinding(row: TenantScopeApiRow): WorkflowScopeBinding | n
   };
 }
 
-function normalizeScopeBindings(rows: TenantScopeApiRow[] | null | undefined): WorkflowScopeBinding[] {
-  return (rows ?? []).map(normalizeScopeBinding).filter((item): item is WorkflowScopeBinding => item != null);
+function normalizeScopeBindings(
+  rows: TenantScopeApiRow[] | null | undefined,
+): WorkflowScopeBinding[] {
+  return (rows ?? [])
+    .map(normalizeScopeBinding)
+    .filter((item): item is WorkflowScopeBinding => item != null);
 }
 
 export type WorkflowListParams = {
@@ -191,7 +198,9 @@ export type WorkflowListParams = {
   type?: string;
 };
 
-function buildWorkflowListSearchParams(params: WorkflowListParams): URLSearchParams {
+function buildWorkflowListSearchParams(
+  params: WorkflowListParams,
+): URLSearchParams {
   const qs = buildPageSearchParams(params);
   if (params.keyword) qs.set("keyword", params.keyword);
   if (params.cateId) qs.set("cateId", params.cateId);
@@ -202,20 +211,41 @@ function buildWorkflowListSearchParams(params: WorkflowListParams): URLSearchPar
   return qs;
 }
 
-export async function listWorkflows(params: WorkflowListParams): Promise<{ page: PageResult; items: WorkflowCard[] }> {
+export async function listWorkflows(
+  params: WorkflowListParams,
+): Promise<{ page: PageResult; items: WorkflowCard[] }> {
   const qs = buildWorkflowListSearchParams(params);
-  const data = await apiFetch<{ page: PageResult; items: WorkflowCardApiRow[] }>(`/api/admin/app/workflow?${qs.toString()}`, { method: "GET" });
-  return { page: data.page, items: (data.items ?? []).map(normalizeWorkflowCard) };
+  const data = await apiFetch<{
+    page: PageResult;
+    items: WorkflowCardApiRow[];
+  }>(`/api/admin/app/workflow?${qs.toString()}`, { method: "GET" });
+  return {
+    page: data.page,
+    items: (data.items ?? []).map(normalizeWorkflowCard),
+  };
 }
 
-export async function searchWorkflowsByKeyword(params: WorkflowListParams): Promise<{ page: PageResult; items: WorkflowCard[] }> {
+export async function searchWorkflowsByKeyword(
+  params: WorkflowListParams,
+): Promise<{ page: PageResult; items: WorkflowCard[] }> {
   const qs = buildWorkflowListSearchParams(params);
-  const data = await apiFetch<{ page: PageResult; items: WorkflowCardApiRow[] }>(`/api/admin/app/workflow/searchByKeyword?${qs.toString()}`, { method: "GET" });
-  return { page: data.page, items: (data.items ?? []).map(normalizeWorkflowCard) };
+  const data = await apiFetch<{
+    page: PageResult;
+    items: WorkflowCardApiRow[];
+  }>(`/api/admin/app/workflow/searchByKeyword?${qs.toString()}`, {
+    method: "GET",
+  });
+  return {
+    page: data.page,
+    items: (data.items ?? []).map(normalizeWorkflowCard),
+  };
 }
 
 export async function getWorkflow(id: string): Promise<WorkflowDetail> {
-  const data = await apiFetch<WorkflowDetailApiResponse>(`/api/admin/app/workflow/${encodeURIComponent(id)}`, { method: "GET" });
+  const data = await apiFetch<WorkflowDetailApiResponse>(
+    `/api/admin/app/workflow/${encodeURIComponent(id)}`,
+    { method: "GET" },
+  );
   return {
     workflow: normalizeWorkflowCard(data) as WorkflowDetailRow,
     tagIds: data.tagIds ?? [],
@@ -240,19 +270,35 @@ export async function updateWorkflow(id: string, cmd: UpdateWorkflowCommand): Pr
   });
 }
 
-export async function checkWorkflowCode(params: { code: string; excludeId?: string | null }): Promise<{ available: boolean }> {
+
+export async function checkWorkflowCode(params: {
+  code: string;
+  excludeId?: string | null;
+}): Promise<{ available: boolean }> {
   const qs = new URLSearchParams({ code: params.code });
   if (params.excludeId) qs.set("excludeId", params.excludeId);
-  return apiFetch<{ available: boolean }>(`/api/admin/app/workflow/checkCode?${qs.toString()}`, { method: "GET" });
+  return apiFetch<{ available: boolean }>(
+    `/api/admin/app/workflow/checkCode?${qs.toString()}`,
+    { method: "GET" },
+  );
 }
 
-export async function setWorkflowStatus(id: string, status: "online" | "offline"): Promise<boolean> {
+export async function setWorkflowStatus(
+  id: string,
+  status: "online" | "offline",
+): Promise<boolean> {
   const qs = new URLSearchParams({ status });
-  return apiFetch<boolean>(`/api/admin/app/workflow/${encodeURIComponent(id)}/status?${qs.toString()}`, { method: "POST" });
+  return apiFetch<boolean>(
+    `/api/admin/app/workflow/${encodeURIComponent(id)}/status?${qs.toString()}`,
+    { method: "POST" },
+  );
 }
 
 export async function deleteWorkflow(id: string): Promise<boolean> {
-  return apiFetch<boolean>(`/api/admin/app/workflow/${encodeURIComponent(id)}`, { method: "DELETE" });
+  return apiFetch<boolean>(
+    `/api/admin/app/workflow/${encodeURIComponent(id)}`,
+    { method: "DELETE" },
+  );
 }
 
 export async function listDeletedWorkflows(params: {
@@ -290,25 +336,41 @@ export type ParseWorkflowJsonResult = {
   nodes: ParsedWorkflowNode[];
 };
 
-export async function parseWorkflowJson(rawJsonText: string): Promise<ParseWorkflowJsonResult> {
-  return apiFetch<ParseWorkflowJsonResult>("/api/admin/app/workflow/parseJson", {
-    method: "POST",
-    body: JSON.stringify({ rawJsonText }),
-  });
+export async function parseWorkflowJson(
+  rawJsonText: string,
+): Promise<ParseWorkflowJsonResult> {
+  return apiFetch<ParseWorkflowJsonResult>(
+    "/api/admin/app/workflow/parseJson",
+    {
+      method: "POST",
+      body: JSON.stringify({ rawJsonText }),
+    },
+  );
 }
 
-export function extractNodeInputs(rawJson: unknown): Map<string, Array<{ key: string }>> {
+export function extractNodeInputs(
+  rawJson: unknown,
+): Map<string, Array<{ key: string }>> {
   const map = new Map<string, Array<{ key: string }>>();
-  if (!rawJson || typeof rawJson !== "object" || Array.isArray(rawJson)) return map;
+  if (!rawJson || typeof rawJson !== "object" || Array.isArray(rawJson))
+    return map;
 
   const root = rawJson as Record<string, unknown>;
 
   const parseMap = (obj: Record<string, unknown>) => {
     for (const [nodeId, nodeRaw] of Object.entries(obj)) {
-      if (!nodeRaw || typeof nodeRaw !== "object" || Array.isArray(nodeRaw)) continue;
+      if (!nodeRaw || typeof nodeRaw !== "object" || Array.isArray(nodeRaw))
+        continue;
       const inputsRaw = (nodeRaw as Record<string, unknown>).inputs;
-      if (!inputsRaw || typeof inputsRaw !== "object" || Array.isArray(inputsRaw)) continue;
-      const inputEntries = Object.entries(inputsRaw as Record<string, unknown>).map(([k]) => ({ key: k }));
+      if (
+        !inputsRaw ||
+        typeof inputsRaw !== "object" ||
+        Array.isArray(inputsRaw)
+      )
+        continue;
+      const inputEntries = Object.entries(
+        inputsRaw as Record<string, unknown>,
+      ).map(([k]) => ({ key: k }));
       if (inputEntries.length > 0) map.set(nodeId, inputEntries);
     }
   };
@@ -318,12 +380,20 @@ export function extractNodeInputs(rawJson: unknown): Map<string, Array<{ key: st
     if (Array.isArray(root.nodes)) {
       for (let i = 0; i < root.nodes.length; i++) {
         const nodeRaw = root.nodes[i];
-        if (!nodeRaw || typeof nodeRaw !== "object" || Array.isArray(nodeRaw)) continue;
+        if (!nodeRaw || typeof nodeRaw !== "object" || Array.isArray(nodeRaw))
+          continue;
         const idNode = (nodeRaw as Record<string, unknown>).id;
         const nodeId = idNode != null ? String(idNode) : String(i);
         const inputsRaw = (nodeRaw as Record<string, unknown>).inputs;
-        if (!inputsRaw || typeof inputsRaw !== "object" || Array.isArray(inputsRaw)) continue;
-        const inputEntries = Object.entries(inputsRaw as Record<string, unknown>).map(([k]) => ({ key: k }));
+        if (
+          !inputsRaw ||
+          typeof inputsRaw !== "object" ||
+          Array.isArray(inputsRaw)
+        )
+          continue;
+        const inputEntries = Object.entries(
+          inputsRaw as Record<string, unknown>,
+        ).map(([k]) => ({ key: k }));
         if (inputEntries.length > 0) map.set(nodeId, inputEntries);
       }
       return map;
@@ -334,7 +404,11 @@ export function extractNodeInputs(rawJson: unknown): Map<string, Array<{ key: st
   }
 
   // Format 2: { prompt: {...} }
-  if (root.prompt && typeof root.prompt === "object" && !Array.isArray(root.prompt)) {
+  if (
+    root.prompt &&
+    typeof root.prompt === "object" &&
+    !Array.isArray(root.prompt)
+  ) {
     parseMap(root.prompt as Record<string, unknown>);
     return map;
   }
@@ -342,4 +416,26 @@ export function extractNodeInputs(rawJson: unknown): Map<string, Array<{ key: st
   // Format 3: top-level map {...}
   parseMap(root);
   return map;
+}
+
+//  通过应用id获取应用配置信息
+export async function getWorkflowConfigById(params: { appId: string, currentVersionNo:string }) {
+  const qs = new URLSearchParams({ appId: params.appId, currentVersionNo: params.currentVersionNo });
+  return apiFetch<{
+    workflow: WorkflowCardApiRow;
+    version: WorkflowVersionDetail;
+  }>(`/api/admin/app/workflow/runtime-detail/by-app?${qs.toString()}`, {
+    method: "GET",
+  });
+}
+
+//  通过应用版本id获取应用配置信息
+export async function getWorkflowConfigByVersionId(params: { id: string }) {
+  const qs = new URLSearchParams({ workflowVersionId: params.id });
+  return apiFetch<{
+    workflow: WorkflowCardApiRow;
+    version: WorkflowVersionDetail;
+  }>(`/api/admin/app/workflow/runtime-detail/by-version?${qs.toString()}`, {
+    method: "GET",
+  });
 }

@@ -42,6 +42,16 @@ export async function fetchWechatScanMode(): Promise<WechatScanMode> {
 }
 
 /**
+ * 开放平台扫码，指定回调
+*/
+export async function fetchWetchatScanModeRedirect(url: string): Promise<WechatScanMode> {
+  return apiFetch<WechatScanMode>(`/api/auth/login/wechat/scan-mode/integrate?redirectUri=${url}`, {
+    method: "GET",
+    withAuth: false,
+  });
+}
+
+/**
  * 开放平台 OAuth 公开配置。
  */
 export async function fetchWechatOpenOauthConfig(): Promise<WechatOpenOauthConfig> {
@@ -106,7 +116,7 @@ export const WECHAT_OPEN_QR_DISPLAY_PX = 200;
 /**
  * WxLogin iframe 内嵌样式：放大二维码、隐藏多余文案，避免默认 300×400 被小框裁切后“又密又遮挡”。
  */
-function buildWxLoginStyleHref(qrPx: number): string {
+function buildWxLoginStyleHref(qrPx: number, type?: number): string {
   const css = [
     "html,body{margin:0;padding:0;background:#fff;}",
     ".impowerBox{width:100%!important;margin:0 auto!important;border:none!important;}",
@@ -114,14 +124,26 @@ function buildWxLoginStyleHref(qrPx: number): string {
     `.impowerBox .qrcode{width:${qrPx}px!important;margin:8px auto 0!important;border:none!important;}`,
     `.impowerBox .qrcode img{width:${qrPx}px!important;height:${qrPx}px!important;border:none!important;}`,
   ].join("");
-  return `data:text/css;base64,${btoa(css)}`;
+
+  const css1 = [
+    "html,body{margin:0;padding:0;background:#fff;}",
+    ".impowerBox{width:100%!important;margin:0 auto!important;border:none!important;}",
+    ".old-template{margin-top: 10px !important;}",
+    ".js_quick_login{margin-top: 120px !important;}",
+    `.js_quick_login .qlogin_mod::before{content: 'NDMY AI\\7F8E\\7532\\52A9\\624B'; margin-bottom: 18px;font-size:22px;font-weight:bold;display:block !important;text-align:center !important;}`,
+    ".impowerBox .web_qrcode_switch_wrp {margin-top: 5px !important; display: block !important;}",
+    ".impowerBox .qlogin_mod {margin-top: 100px !important;}",
+    `.impowerBox .qrcode{width:${320}px!important;margin:8px auto 0!important;border:none!important;}`,
+    `.impowerBox .qrcode img{width:${320}px!important;height:${320}px!important;border:none!important;}`,
+  ].join("");
+
+  return `data:text/css;base64,${btoa(css1)}`;
 }
 
 function fitWxLoginIframe(container: HTMLElement, sizePx: number) {
   const apply = () => {
     const iframe = container.querySelector("iframe");
     if (!iframe) return false;
-
     iframe.setAttribute("width", String(sizePx));
     iframe.setAttribute("height", String(sizePx));
     iframe.style.width = `${sizePx}px`;
@@ -175,6 +197,7 @@ export function mountWechatOpenQr(params: {
   state: string;
   /** 展示区边长，默认 {@link WECHAT_OPEN_QR_DISPLAY_PX} */
   sizePx?: number;
+  stylelite?: number; // 新旧ui
 }): void {
   const sizePx = params.sizePx ?? WECHAT_OPEN_QR_DISPLAY_PX;
   const w = window as Window & {
@@ -201,7 +224,7 @@ export function mountWechatOpenQr(params: {
         redirect_uri: encodeURIComponent(params.redirectUri),
         state: params.state,
         style: "black",
-        href: buildWxLoginStyleHref(sizePx - 24),
+        href: buildWxLoginStyleHref(sizePx - 24, params?.stylelite),
       });
       fitWxLoginIframe(el, sizePx);
     };
